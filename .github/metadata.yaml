@@ -1,0 +1,2 @@
+description: Use this package when an OAuth 2.0 client sends a JSON Web Token to the token endpoint, as an authorization grant or to authenticate itself (`private_key_jwt`), or a server reads one: the JWT bearer profile of RFC 7523 over the assertion framework of ietf-rfc-7521.
+class: standard
