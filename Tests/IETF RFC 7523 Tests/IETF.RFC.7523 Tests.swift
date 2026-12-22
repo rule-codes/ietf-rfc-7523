@@ -46,7 +46,7 @@ extension `IETF.RFC.7523 Tests`.`RFC Example` {
             claims: `IETF.RFC.7523 Tests`.claims()
         )
         .signed(`IETF.RFC.7523 Tests`.signature)
-        let request = try IETF.RFC.`7521`.Grant.Request(jwt: jwt)
+        let request = try IETF.RFC.`7523`.Grant.request(jwt: jwt)
         #expect(
             request.body.hasPrefix(
                 "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer"
@@ -55,8 +55,8 @@ extension `IETF.RFC.7523 Tests`.`RFC Example` {
         )
         let read = try IETF.RFC.`7521`.Grant.Request(body: request.body)
         #expect(read == request)
-        #expect(try read.jwt == jwt)
-        #expect(try read.jwt?.claims.issuer == "https://jwt-idp.example.com")
+        #expect(try IETF.RFC.`7523`.Grant.jwt(in: read) == jwt)
+        #expect(try IETF.RFC.`7523`.Grant.jwt(in: read)?.claims.issuer == "https://jwt-idp.example.com")
     }
 
     @Test
@@ -72,9 +72,9 @@ extension `IETF.RFC.7523 Tests`.`RFC Example` {
             )
         )
         .signed(`IETF.RFC.7523 Tests`.signature)
-        let request = try IETF.RFC.`6749`.Token.Request(
+        let request = try IETF.RFC.`7521`.Token.request(
             code: .init("n0esc3NRze7LTCu7iYzS6a5acc3f0ogp4"),
-            clientAuthentication: .init(jwt: jwt)
+            clientAuthentication: IETF.RFC.`7523`.Client.authentication(jwt: jwt)
         )
         #expect(
             request.body.hasPrefix(
@@ -85,7 +85,8 @@ extension `IETF.RFC.7523 Tests`.`RFC Example` {
         )
         let read = try IETF.RFC.`6749`.Token.Request(body: request.body)
         #expect(read == request)
-        #expect(try read.clientAuthentication?.jwt == jwt)
+        let authentication = try IETF.RFC.`7521`.Token.clientAuthentication(in: read)
+        #expect(try authentication.flatMap { try IETF.RFC.`7523`.Client.jwt(in: $0) } == jwt)
     }
 }
 
@@ -132,7 +133,7 @@ extension `IETF.RFC.7523 Tests`.Unit {
             type: IETF.RFC.`3986`.URI("urn:ietf:params:oauth:grant-type:saml2-bearer"),
             assertion: .init("PHNhbWxwOl...ZT4")
         )
-        #expect(try request.jwt == nil)
+        #expect(try IETF.RFC.`7523`.Grant.jwt(in: request) == nil)
     }
 }
 
@@ -184,7 +185,7 @@ extension `IETF.RFC.7523 Tests`.`Edge Case` {
         let request = try IETF.RFC.`7521`.Grant.Request(
             body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=abc"
         )
-        #expect(throws: IETF.RFC.`6749`.Error.self) { try request.jwt }
+        #expect(throws: IETF.RFC.`6749`.Error.self) { try IETF.RFC.`7523`.Grant.jwt(in: request) }
     }
 
     @Test
