@@ -57,3 +57,5 @@ extension IETF.RFC.`7523`.Error: CustomStringConvertible {
         }
     }
 }
+
+extension IETF.RFC.`7523`.Error: Swift.Hashable {}

@@ -42,7 +42,7 @@ extension IETF.RFC.`7523`.Assertion {
 
     public var signature: [Byte] { token.signature }
 
-    public var text: String { token.description }
+    public var text: String { String(decoding: token.serialized.lazy.map(\.bitPattern), as: UTF8.self) }
 
     func framework() throws(IETF.RFC.`6749`.Error) -> IETF.RFC.`7521`.Assertion {
         try IETF.RFC.`7521`.Assertion(text)
