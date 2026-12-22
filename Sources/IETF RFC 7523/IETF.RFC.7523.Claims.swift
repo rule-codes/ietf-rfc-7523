@@ -3,7 +3,7 @@ public import IETF_RFC_8259
 
 extension IETF.RFC.`7523` {
 
-    @frozen public struct Claims: Hashable, Sendable {
+    @frozen public struct Claims: Hashable {
 
         public let issuer: String
 

@@ -3,7 +3,7 @@ public import IETF_RFC_7519
 
 extension IETF.RFC.`7523` {
 
-    @frozen public enum Error: Swift.Error, Sendable, Equatable {
+    @frozen public enum Error: Swift.Error, Equatable {
 
         case invalidToken(IETF.RFC.`7519`.JWT.Error)
 

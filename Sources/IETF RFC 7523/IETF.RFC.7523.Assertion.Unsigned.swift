@@ -5,7 +5,7 @@ internal import IETF_RFC_8259
 
 extension IETF.RFC.`7523`.Assertion {
 
-    @frozen public struct Unsigned: Hashable, Sendable {
+    @frozen public struct Unsigned: Hashable {
 
         public let algorithm: String
 

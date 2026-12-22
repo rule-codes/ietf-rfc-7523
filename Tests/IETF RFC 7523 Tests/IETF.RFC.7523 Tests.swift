@@ -201,3 +201,39 @@ extension `IETF.RFC.7523 Tests`.`Edge Case` {
         }
     }
 }
+
+extension `IETF.RFC.7523 Tests`.Unit {
+
+    @Test
+    func `an assertion gives its signature and writes itself as its compact text`() throws {
+        let assertion = try IETF.RFC.`7523`.Assertion.Unsigned(
+            algorithm: "ES256",
+            claims: `IETF.RFC.7523 Tests`.claims()
+        )
+        .signed(`IETF.RFC.7523 Tests`.signature)
+
+        #expect(assertion.signature == `IETF.RFC.7523 Tests`.signature)
+        #expect(try IETF.RFC.`7523`.Assertion(assertion.description) == assertion)
+    }
+
+    @Test
+    func `a grant with its client's authentication carries the same assertion`() throws {
+        let assertion = try IETF.RFC.`7523`.Assertion.Unsigned(
+            algorithm: "ES256",
+            claims: `IETF.RFC.7523 Tests`.claims()
+        )
+        .signed(`IETF.RFC.7523 Tests`.signature)
+        let request = try IETF.RFC.`7523`.Grant.request(
+            jwt: assertion,
+            clientAuthentication: IETF.RFC.`7523`.Client.authentication(jwt: assertion)
+        )
+
+        #expect(try IETF.RFC.`7523`.Grant.jwt(in: request) == assertion)
+        #expect(
+            request.body.contains(
+                "&client_assertion_type=urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer"
+                    + "&client_assertion=" + assertion.text
+            )
+        )
+    }
+}

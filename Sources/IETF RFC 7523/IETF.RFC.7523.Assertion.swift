@@ -5,7 +5,7 @@ internal import IETF_RFC_7521
 
 extension IETF.RFC.`7523` {
 
-    @frozen public struct Assertion: Hashable, Sendable {
+    @frozen public struct Assertion: Hashable {
 
         public let token: IETF.RFC.`7519`.JWT
 
