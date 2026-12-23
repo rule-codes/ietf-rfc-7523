@@ -1,5 +1,6 @@
 import IETF_RFC_7523
 import Testing
+import Time
 
 enum `IETF.RFC.7523 Tests` {}
 
@@ -12,21 +13,25 @@ extension `IETF.RFC.7523 Tests` {
 extension `IETF.RFC.7523 Tests` {
 
     typealias Assertion = IETF.RFC.`7523`.Assertion
-    typealias Claims = IETF.RFC.`7523`.Claims
+    typealias Claims = IETF.RFC.`7519`.JWT.Claims
 
     static let signature: [Byte] = [0x27, 0xd9, 0x7e, 0x66, 0x1c, 0x0f].map { Byte(UInt8($0)) }
 
+    static func moment(_ seconds: Int64) -> Time.Instant {
+        Time.Instant(secondsSinceUnixEpoch: seconds)
+    }
+
     static func claims(
         audience: [String] = ["https://as.example.com/token.oauth2"]
-    ) throws(IETF.RFC.`7523`.Error)
+    ) throws(IETF.RFC.`7519`.JWT.Claims.Error)
         -> Claims
     {
         try Claims(
             issuer: "https://jwt-idp.example.com",
             subject: "mailto:mike@example.com",
             audience: audience,
-            expiration: 1_300_819_380,
-            notBefore: 1_300_815_780,
+            expiration: moment(1_300_819_380),
+            notBefore: moment(1_300_815_780),
             extensions: ["http://claims.example.com/member": .bool(true)]
         )
     }
@@ -62,11 +67,11 @@ extension `IETF.RFC.7523 Tests`.`RFC Example` {
     func `2.2 a JWT authenticates the client of a code grant`() throws {
         let jwt = try IETF.RFC.`7523`.Assertion.Unsigned(
             header: .init(algorithm: "RS256", identifier: "22"),
-            claims: IETF.RFC.`7523`.Claims(
+            claims: IETF.RFC.`7519`.JWT.Claims(
                 issuer: "s6BhdRkqt3",
                 subject: "s6BhdRkqt3",
                 audience: ["https://as.example.com/token.oauth2"],
-                expiration: 1_300_819_380
+                expiration: `IETF.RFC.7523 Tests`.moment(1_300_819_380)
             )
         )
         .signed(`IETF.RFC.7523 Tests`.signature)
@@ -93,9 +98,9 @@ extension `IETF.RFC.7523 Tests`.Unit {
     @Test
     func `3 the claims are written and read back`() throws {
         let claims = try `IETF.RFC.7523 Tests`.claims(audience: ["a", "b"])
-        #expect(try IETF.RFC.`7523`.Claims(json: claims.json) == claims)
-        #expect(claims.json["aud"] == .array(["a", "b"]))
-        #expect(try `IETF.RFC.7523 Tests`.claims().json["aud"] == .string("https://as.example.com/token.oauth2"))
+        let assertion = try IETF.RFC.`7523`.Assertion.Unsigned(header: .init(algorithm: "ES256"), claims: claims)
+            .signed(`IETF.RFC.7523 Tests`.signature)
+        #expect(try IETF.RFC.`7523`.Assertion(assertion.text).claims == claims)
     }
 
     @Test
@@ -108,21 +113,6 @@ extension `IETF.RFC.7523 Tests`.Unit {
         #expect(jwt.signingInput == unsigned.signingInput)
         #expect(try IETF.RFC.`7523`.Assertion(jwt.text) == jwt)
         #expect(jwt.header.algorithm == "HS256")
-    }
-
-    @Test
-    func `3 the audience, expiry and not before are checked`() throws {
-        let claims = try `IETF.RFC.7523 Tests`.claims()
-        try claims.check(audience: "https://as.example.com/token.oauth2", at: 1_300_816_000)
-        #expect(throws: IETF.RFC.`7523`.Error.audience("https://other.example.com")) {
-            try claims.check(audience: "https://other.example.com", at: 1_300_816_000)
-        }
-        #expect(throws: IETF.RFC.`7523`.Error.expired) {
-            try claims.check(audience: "https://as.example.com/token.oauth2", at: 1_300_819_380)
-        }
-        #expect(throws: IETF.RFC.`7523`.Error.notYetValid) {
-            try claims.check(audience: "https://as.example.com/token.oauth2", at: 1_300_815_779)
-        }
     }
 
     @Test
@@ -171,16 +161,16 @@ extension `IETF.RFC.7523 Tests`.`Edge Case` {
             header: #"{"alg":"ES256"}"#,
             payload: "{" + members.joined(separator: ",") + "}"
         )
-        #expect(throws: IETF.RFC.`7523`.Error.missingClaim(name)) { try IETF.RFC.`7523`.Assertion(token) }
+        #expect(throws: IETF.RFC.`7523`.Error.claims(.missing(name))) { try IETF.RFC.`7523`.Assertion(token) }
     }
 
     @Test
-    func `3 an expiry that is not a whole number is refused`() throws {
+    func `3 an expiry that is not a number is refused`() throws {
         let token = try `IETF.RFC.7523 Tests`.token(
             header: #"{"alg":"ES256"}"#,
             payload: #"{"iss":"a","sub":"b","aud":"c","exp":"soon"}"#
         )
-        #expect(throws: IETF.RFC.`7523`.Error.invalidClaim("exp", reason: "is not a number")) {
+        #expect(throws: IETF.RFC.`7523`.Error.claims(.invalid("exp", reason: "is not a number"))) {
             try IETF.RFC.`7523`.Assertion(token)
         }
     }
@@ -193,16 +183,40 @@ extension `IETF.RFC.7523 Tests`.`Edge Case` {
         #expect(throws: IETF.RFC.`6749`.Error.self) { try IETF.RFC.`7523`.Grant.jwt(in: request) }
     }
 
+    @Test(arguments: [
+        (#""iss":"""#, "iss", "is empty"),
+        (#""sub":"""#, "sub", "is empty"),
+        (#""aud":[]"#, "aud", "names no audience"),
+        (#""aud":["c",""]"#, "aud", "names an empty audience"),
+        (#""jti":"""#, "jti", "is empty"),
+    ])
+    func `3 an empty required claim or identifier is refused`(member: String, name: String, reason: String) throws {
+        var members = [#""iss":"a""#, #""sub":"b""#, #""aud":"c""#, #""exp":1"#]
+        members.removeAll { $0.hasPrefix("\"\(name)\"") }
+        members.append(member)
+        let token = try `IETF.RFC.7523 Tests`.token(
+            header: #"{"alg":"ES256"}"#,
+            payload: "{" + members.joined(separator: ",") + "}"
+        )
+        #expect(throws: IETF.RFC.`7523`.Error.claims(.invalid(name, reason: reason))) {
+            try IETF.RFC.`7523`.Assertion(token)
+        }
+    }
+
     @Test
-    func `3 a registered claim given as an extension is refused`() {
-        #expect(throws: IETF.RFC.`7523`.Error.invalidClaim("exp", reason: "is given as an extension")) {
-            try IETF.RFC.`7523`.Claims(
-                issuer: "a",
-                subject: "b",
-                audience: ["c"],
-                expiration: 1,
-                extensions: ["exp": .number(.init(2))]
-            )
+    func `3 an expiry with a fraction is accepted`() throws {
+        let token = try `IETF.RFC.7523 Tests`.token(
+            header: #"{"alg":"ES256"}"#,
+            payload: #"{"iss":"a","sub":"b","aud":"c","exp":1.5}"#
+        )
+        #expect(try IETF.RFC.`7523`.Assertion(token).claims.expiration?.nanoseconds == 500_000_000)
+    }
+
+    @Test
+    func `3 claims without what the profile requires are not written`() throws {
+        let empty = try `IETF.RFC.7523 Tests`.Claims()
+        #expect(throws: IETF.RFC.`7523`.Error.claims(.missing("iss"))) {
+            try IETF.RFC.`7523`.Assertion.Unsigned(header: .init(algorithm: "ES256"), claims: empty)
         }
     }
 }

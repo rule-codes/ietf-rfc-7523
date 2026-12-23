@@ -9,19 +9,9 @@ extension IETF.RFC.`7523` {
 
         case unsigned
 
-        case notAnObject
-
-        case missingClaim(String)
-
-        case invalidClaim(String, reason: String)
+        case claims(IETF.RFC.`7519`.JWT.Claims.Error)
 
         case invalidAlgorithm(String)
-
-        case expired
-
-        case notYetValid
-
-        case audience(String)
     }
 }
 
@@ -34,26 +24,11 @@ extension IETF.RFC.`7523`.Error: CustomStringConvertible {
         case .unsigned:
             return "The JWT has no signature or MAC"
 
-        case .notAnObject:
-            return "The JWT payload is not a JSON object"
-
-        case .missingClaim(let name):
-            return "The JWT has no '\(name)' claim"
-
-        case .invalidClaim(let name, let reason):
-            return "The '\(name)' claim \(reason)"
+        case .claims(let error):
+            return "\(error)"
 
         case .invalidAlgorithm(let algorithm):
             return "'\(algorithm)' is not a signature or MAC algorithm"
-
-        case .expired:
-            return "The JWT has expired"
-
-        case .notYetValid:
-            return "The JWT is not valid yet"
-
-        case .audience(let audience):
-            return "The JWT does not name '\(audience)' in its audience"
         }
     }
 }

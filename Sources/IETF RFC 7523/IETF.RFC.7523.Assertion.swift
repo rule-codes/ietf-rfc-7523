@@ -10,7 +10,7 @@ extension IETF.RFC.`7523` {
 
         public let token: IETF.RFC.`7519`.JWT
 
-        public let claims: Claims
+        public let claims: IETF.RFC.`7519`.JWT.Claims
     }
 }
 
@@ -19,9 +19,13 @@ extension IETF.RFC.`7523`.Assertion {
     public init(_ token: IETF.RFC.`7519`.JWT) throws(IETF.RFC.`7523`.Error) {
         guard !token.signature.isEmpty else { throw .unsigned }
         try Self.check(token.header)
-        let claims = try IETF.RFC.`7523`.Claims(
-            json: IETF.RFC.`7523`.JSON.object(token.payload)
-        )
+        let claims: IETF.RFC.`7519`.JWT.Claims
+        do throws(IETF.RFC.`7519`.JWT.Claims.Error) {
+            claims = try IETF.RFC.`7519`.JWT.Claims(token.payload)
+        } catch {
+            throw .claims(error)
+        }
+        try Self.check(claims)
         self.init(token: token, claims: claims)
     }
 
@@ -45,6 +49,23 @@ extension IETF.RFC.`7523`.Assertion {
 
     static func check(_ header: IETF.RFC.`7515`.Header) throws(IETF.RFC.`7523`.Error) {
         guard header.algorithm != "none" else { throw .invalidAlgorithm(header.algorithm) }
+    }
+
+    static func check(_ claims: IETF.RFC.`7519`.JWT.Claims) throws(IETF.RFC.`7523`.Error) {
+        try require(claims.issuer, "iss")
+        try require(claims.subject, "sub")
+        guard let audience = claims.audience else { throw .claims(.missing("aud")) }
+        guard !audience.isEmpty else { throw .claims(.invalid("aud", reason: "names no audience")) }
+        guard !audience.contains(where: \.isEmpty) else {
+            throw .claims(.invalid("aud", reason: "names an empty audience"))
+        }
+        guard claims.expiration != nil else { throw .claims(.missing("exp")) }
+        if claims.identifier?.isEmpty == true { throw .claims(.invalid("jti", reason: "is empty")) }
+    }
+
+    private static func require(_ value: String?, _ name: String) throws(IETF.RFC.`7523`.Error) {
+        guard let value else { throw .claims(.missing(name)) }
+        guard !value.isEmpty else { throw .claims(.invalid(name, reason: "is empty")) }
     }
 
     func framework() throws(IETF.RFC.`6749`.Error) -> IETF.RFC.`7521`.Assertion {

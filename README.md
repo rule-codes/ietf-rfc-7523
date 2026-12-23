@@ -30,7 +30,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `IETF.RFC.7523` (enum)
 - `IETF.RFC.7523.Assertion` (struct)
 - `IETF.RFC.7523.Assertion.Unsigned` (struct)
-- `IETF.RFC.7523.Claims` (struct)
 - `IETF.RFC.7523.Client` (enum)
 - `IETF.RFC.7523.Error` (enum)
 - `IETF.RFC.7523.Grant` (enum)

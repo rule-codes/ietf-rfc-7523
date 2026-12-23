@@ -20,8 +20,8 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-7515", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-7519", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-7521", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/time", branch: "main"),
     ],
     targets: [
         .target(
@@ -32,14 +32,14 @@ let package = Package(
                 .product(name: "IETF RFC 7515", package: "ietf-rfc-7515"),
                 .product(name: "IETF RFC 7519", package: "ietf-rfc-7519"),
                 .product(name: "IETF RFC 7521", package: "ietf-rfc-7521"),
-                .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
         .testTarget(
             name: "IETF RFC 7523 Tests",
             dependencies: [
-                .target(name: "IETF RFC 7523")
+                .target(name: "IETF RFC 7523"),
+                .product(name: "Time", package: "time"),
             ]
         ),
     ],
