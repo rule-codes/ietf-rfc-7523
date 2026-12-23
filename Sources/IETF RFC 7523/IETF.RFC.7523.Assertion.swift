@@ -1,5 +1,6 @@
 public import Byte
 public import IETF_RFC
+public import IETF_RFC_7515
 public import IETF_RFC_7519
 internal import IETF_RFC_7521
 
@@ -9,8 +10,6 @@ extension IETF.RFC.`7523` {
 
         public let token: IETF.RFC.`7519`.JWT
 
-        public let algorithm: String
-
         public let claims: Claims
     }
 }
@@ -19,13 +18,11 @@ extension IETF.RFC.`7523`.Assertion {
 
     public init(_ token: IETF.RFC.`7519`.JWT) throws(IETF.RFC.`7523`.Error) {
         guard !token.signature.isEmpty else { throw .unsigned }
-        let header = try IETF.RFC.`7523`.JSON.object(token.header, part: "header")
-        guard let algorithm = header["alg"]?.string else { throw .invalidAlgorithm("") }
-        try IETF.RFC.`7523`.Assertion.Unsigned.check(algorithm)
+        try Self.check(token.header)
         let claims = try IETF.RFC.`7523`.Claims(
-            json: IETF.RFC.`7523`.JSON.object(token.payload, part: "payload")
+            json: IETF.RFC.`7523`.JSON.object(token.payload)
         )
-        self.init(token: token, algorithm: algorithm, claims: claims)
+        self.init(token: token, claims: claims)
     }
 
     public init(_ text: String) throws(IETF.RFC.`7523`.Error) {
@@ -38,11 +35,17 @@ extension IETF.RFC.`7523`.Assertion {
         try self.init(token)
     }
 
+    public var header: IETF.RFC.`7515`.Header { token.header }
+
     public var signingInput: [Byte] { token.signingInput }
 
     public var signature: [Byte] { token.signature }
 
-    public var text: String { String(decoding: token.serialized.lazy.map(\.bitPattern), as: UTF8.self) }
+    public var text: String { token.jws.description }
+
+    static func check(_ header: IETF.RFC.`7515`.Header) throws(IETF.RFC.`7523`.Error) {
+        guard header.algorithm != "none" else { throw .invalidAlgorithm(header.algorithm) }
+    }
 
     func framework() throws(IETF.RFC.`6749`.Error) -> IETF.RFC.`7521`.Assertion {
         try IETF.RFC.`7521`.Assertion(text)

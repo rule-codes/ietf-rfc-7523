@@ -9,17 +9,14 @@ extension IETF.RFC.`7523` {
 
 extension IETF.RFC.`7523`.JSON {
 
-    static func object(
-        _ bytes: [Byte],
-        part: String
-    ) throws(IETF.RFC.`7523`.Error) -> IETF.RFC.`8259`.Object {
+    static func object(_ bytes: [Byte]) throws(IETF.RFC.`7523`.Error) -> IETF.RFC.`8259`.Object {
         let value: IETF.RFC.`8259`.Value
         do throws(IETF.RFC.`8259`.Error) {
             value = try IETF.RFC.`8259`.Decode.parse(bytes)
         } catch {
-            throw .notAnObject(part)
+            throw .notAnObject
         }
-        guard let object = value.object else { throw .notAnObject(part) }
+        guard let object = value.object else { throw .notAnObject }
         return object
     }
 

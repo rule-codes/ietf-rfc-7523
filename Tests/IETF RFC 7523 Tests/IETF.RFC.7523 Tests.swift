@@ -41,8 +41,7 @@ extension `IETF.RFC.7523 Tests`.`RFC Example` {
     @Test
     func `2.1 a JWT is written as an authorization grant`() throws {
         let jwt = try IETF.RFC.`7523`.Assertion.Unsigned(
-            algorithm: "ES256",
-            key: "16",
+            header: .init(algorithm: "ES256", identifier: "16"),
             claims: `IETF.RFC.7523 Tests`.claims()
         )
         .signed(`IETF.RFC.7523 Tests`.signature)
@@ -62,8 +61,7 @@ extension `IETF.RFC.7523 Tests`.`RFC Example` {
     @Test
     func `2.2 a JWT authenticates the client of a code grant`() throws {
         let jwt = try IETF.RFC.`7523`.Assertion.Unsigned(
-            algorithm: "RS256",
-            key: "22",
+            header: .init(algorithm: "RS256", identifier: "22"),
             claims: IETF.RFC.`7523`.Claims(
                 issuer: "s6BhdRkqt3",
                 subject: "s6BhdRkqt3",
@@ -103,13 +101,13 @@ extension `IETF.RFC.7523 Tests`.Unit {
     @Test
     func `3 an assertion is read back from its text`() throws {
         let unsigned = try IETF.RFC.`7523`.Assertion.Unsigned(
-            algorithm: "HS256",
+            header: .init(algorithm: "HS256"),
             claims: `IETF.RFC.7523 Tests`.claims()
         )
         let jwt = try unsigned.signed(`IETF.RFC.7523 Tests`.signature)
         #expect(jwt.signingInput == unsigned.signingInput)
         #expect(try IETF.RFC.`7523`.Assertion(jwt.text) == jwt)
-        #expect(jwt.algorithm == "HS256")
+        #expect(jwt.header.algorithm == "HS256")
     }
 
     @Test
@@ -156,6 +154,13 @@ extension `IETF.RFC.7523 Tests`.`Edge Case` {
             payload: #"{"iss":"a","sub":"b","aud":"c","exp":1}"#
         )
         #expect(throws: IETF.RFC.`7523`.Error.invalidAlgorithm("none")) { try IETF.RFC.`7523`.Assertion(token) }
+    }
+
+    @Test
+    func `3 a header with an unknown critical parameter is refused`() {
+        #expect(throws: IETF.RFC.`7519`.JWT.Error.signature(.notUnderstood("b64"))) {
+            try `IETF.RFC.7523 Tests`.token(header: #"{"alg":"ES256","crit":["b64"],"b64":false}"#, payload: "{}")
+        }
     }
 
     @Test(arguments: ["iss", "sub", "aud", "exp"])
@@ -207,7 +212,7 @@ extension `IETF.RFC.7523 Tests`.Unit {
     @Test
     func `an assertion gives its signature and writes itself as its compact text`() throws {
         let assertion = try IETF.RFC.`7523`.Assertion.Unsigned(
-            algorithm: "ES256",
+            header: .init(algorithm: "ES256"),
             claims: `IETF.RFC.7523 Tests`.claims()
         )
         .signed(`IETF.RFC.7523 Tests`.signature)
@@ -219,7 +224,7 @@ extension `IETF.RFC.7523 Tests`.Unit {
     @Test
     func `a grant with its client's authentication carries the same assertion`() throws {
         let assertion = try IETF.RFC.`7523`.Assertion.Unsigned(
-            algorithm: "ES256",
+            header: .init(algorithm: "ES256"),
             claims: `IETF.RFC.7523 Tests`.claims()
         )
         .signed(`IETF.RFC.7523 Tests`.signature)

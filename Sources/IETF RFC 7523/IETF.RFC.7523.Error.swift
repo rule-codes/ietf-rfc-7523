@@ -9,7 +9,7 @@ extension IETF.RFC.`7523` {
 
         case unsigned
 
-        case notAnObject(String)
+        case notAnObject
 
         case missingClaim(String)
 
@@ -34,8 +34,8 @@ extension IETF.RFC.`7523`.Error: CustomStringConvertible {
         case .unsigned:
             return "The JWT has no signature or MAC"
 
-        case .notAnObject(let part):
-            return "The JWT \(part) is not a JSON object"
+        case .notAnObject:
+            return "The JWT payload is not a JSON object"
 
         case .missingClaim(let name):
             return "The JWT has no '\(name)' claim"
