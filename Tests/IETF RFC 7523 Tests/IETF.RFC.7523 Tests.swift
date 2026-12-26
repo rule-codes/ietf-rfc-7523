@@ -110,6 +110,7 @@ extension `IETF.RFC.7523 Tests`.Unit {
             claims: `IETF.RFC.7523 Tests`.claims()
         )
         let jwt = try unsigned.signed(`IETF.RFC.7523 Tests`.signature)
+        #expect(unsigned.header.algorithm == "HS256")
         #expect(jwt.signingInput == unsigned.signingInput)
         #expect(try IETF.RFC.`7523`.Assertion(jwt.text) == jwt)
         #expect(jwt.header.algorithm == "HS256")
