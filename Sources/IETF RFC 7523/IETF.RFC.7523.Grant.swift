@@ -4,7 +4,7 @@ public import IETF_RFC_7521
 
 extension IETF.RFC.`7523` {
 
-    @frozen public enum Grant {}
+    public enum Grant {}
 }
 
 extension IETF.RFC.`7523`.Grant {

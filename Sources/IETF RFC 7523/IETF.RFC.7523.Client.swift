@@ -4,7 +4,7 @@ public import IETF_RFC_7521
 
 extension IETF.RFC.`7523` {
 
-    @frozen public enum Client {}
+    public enum Client {}
 }
 
 extension IETF.RFC.`7523`.Client {
