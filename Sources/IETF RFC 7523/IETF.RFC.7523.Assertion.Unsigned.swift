@@ -18,10 +18,8 @@ extension IETF.RFC.`7523`.Assertion {
             try IETF.RFC.`7523`.Assertion.check(header)
             try IETF.RFC.`7523`.Assertion.check(claims)
             self.claims = claims
-            do throws(IETF.RFC.`7519`.JWT.Error) {
-                self.token = try .init(.init(header: header, payload: claims.bytes))
-            } catch {
-                throw .invalidToken(error)
+            self.token = try IETF.RFC.`7523`.Assertion.token { () throws(IETF.RFC.`7519`.JWT.Error) in
+                try .init(.init(header: header, payload: claims.bytes))
             }
         }
     }
@@ -35,10 +33,9 @@ extension IETF.RFC.`7523`.Assertion.Unsigned {
 
     public func signed(_ signature: [Byte]) throws(IETF.RFC.`7523`.Error) -> IETF.RFC.`7523`.Assertion {
         guard !signature.isEmpty else { throw .unsigned }
-        do throws(IETF.RFC.`7519`.JWT.Error) {
-            return .init(token: try .init(token.jws.signed(signature)), claims: claims)
-        } catch {
-            throw .invalidToken(error)
+        let signed = try IETF.RFC.`7523`.Assertion.token { () throws(IETF.RFC.`7519`.JWT.Error) in
+            try .init(token.jws.signed(signature))
         }
+        return .init(token: signed, claims: claims)
     }
 }

@@ -30,13 +30,17 @@ extension IETF.RFC.`7523`.Assertion {
     }
 
     public init(_ text: String) throws(IETF.RFC.`7523`.Error) {
-        let token: IETF.RFC.`7519`.JWT
+        try self.init(Self.token { () throws(IETF.RFC.`7519`.JWT.Error) in try .init(text) })
+    }
+
+    static func token(
+        _ read: () throws(IETF.RFC.`7519`.JWT.Error) -> IETF.RFC.`7519`.JWT
+    ) throws(IETF.RFC.`7523`.Error) -> IETF.RFC.`7519`.JWT {
         do throws(IETF.RFC.`7519`.JWT.Error) {
-            token = try IETF.RFC.`7519`.JWT(text)
+            return try read()
         } catch {
             throw .invalidToken(error)
         }
-        try self.init(token)
     }
 
     public var header: IETF.RFC.`7515`.Header { token.header }

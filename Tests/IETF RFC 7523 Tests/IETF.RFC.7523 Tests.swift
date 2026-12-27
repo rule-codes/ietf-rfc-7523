@@ -124,6 +124,15 @@ extension `IETF.RFC.7523 Tests`.Unit {
         )
         #expect(try IETF.RFC.`7523`.Grant.jwt(in: request) == nil)
     }
+
+    @Test
+    func `2.2 another client assertion type holds no JWT`() throws {
+        let authentication = try IETF.RFC.`7521`.Client.Authentication(
+            type: IETF.RFC.`3986`.URI("urn:ietf:params:oauth:client-assertion-type:saml2-bearer"),
+            assertion: .init("PHNhbWxwOl...ZT4")
+        )
+        #expect(try IETF.RFC.`7523`.Client.jwt(in: authentication) == nil)
+    }
 }
 
 extension `IETF.RFC.7523 Tests`.`Edge Case` {
@@ -145,6 +154,30 @@ extension `IETF.RFC.7523 Tests`.`Edge Case` {
             payload: #"{"iss":"a","sub":"b","aud":"c","exp":1}"#
         )
         #expect(throws: IETF.RFC.`7523`.Error.invalidAlgorithm("none")) { try IETF.RFC.`7523`.Assertion(token) }
+    }
+
+    @Test
+    func `3 an assertion with the algorithm none is not written`() throws {
+        let claims = try `IETF.RFC.7523 Tests`.claims()
+        #expect(throws: IETF.RFC.`7523`.Error.invalidAlgorithm("none")) {
+            try IETF.RFC.`7523`.Assertion.Unsigned(header: .init(algorithm: "none"), claims: claims)
+        }
+    }
+
+    @Test
+    func `3 an assertion is not signed with an empty signature`() throws {
+        let unsigned = try IETF.RFC.`7523`.Assertion.Unsigned(
+            header: .init(algorithm: "ES256"),
+            claims: `IETF.RFC.7523 Tests`.claims()
+        )
+        #expect(throws: IETF.RFC.`7523`.Error.unsigned) { try unsigned.signed([]) }
+    }
+
+    @Test
+    func `3 text that is not a JWT is refused`() {
+        #expect(throws: IETF.RFC.`7523`.Error.invalidToken(.signature(.periods(0)))) {
+            try IETF.RFC.`7523`.Assertion("abc")
+        }
     }
 
     @Test
