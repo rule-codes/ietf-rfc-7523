@@ -70,7 +70,7 @@ extension `IETF.RFC.7523 Tests`.`RFC Example` {
             claims: IETF.RFC.`7519`.JWT.Claims(
                 issuer: "s6BhdRkqt3",
                 subject: "s6BhdRkqt3",
-                audience: ["https://as.example.com/token.oauth2"],
+                audience: ["https://as.example.com"],
                 expiration: `IETF.RFC.7523 Tests`.moment(1_300_819_380)
             )
         )
@@ -273,7 +273,7 @@ extension `IETF.RFC.7523 Tests`.Unit {
     func `a grant with its client's authentication carries the same assertion`() throws {
         let assertion = try IETF.RFC.`7523`.Assertion.Unsigned(
             header: .init(algorithm: "ES256"),
-            claims: `IETF.RFC.7523 Tests`.claims()
+            claims: `IETF.RFC.7523 Tests`.claims(audience: ["https://as.example.com"])
         )
         .signed(`IETF.RFC.7523 Tests`.signature)
         let request = try IETF.RFC.`7523`.Grant.request(
@@ -288,5 +288,43 @@ extension `IETF.RFC.7523 Tests`.Unit {
                     + "&client_assertion=" + assertion.text
             )
         )
+    }
+}
+
+extension `IETF.RFC.7523 Tests`.`Edge Case` {
+
+    static func severalAudiences() throws -> IETF.RFC.`7523`.Assertion {
+        try IETF.RFC.`7523`.Assertion.Unsigned(
+            header: .init(algorithm: "ES256"),
+            claims: `IETF.RFC.7523 Tests`.claims(audience: ["https://as.example.com", "https://other.example.com"])
+        )
+        .signed(`IETF.RFC.7523 Tests`.signature)
+    }
+
+    static let refusal = IETF.RFC.`6749`.Error.invalidParameter(
+        "client_assertion",
+        reason: "\(IETF.RFC.`7523`.Error.claims(.invalid("aud", reason: "names more than one audience")))"
+    )
+
+    @Test
+    func `RFC 10070 4 a JWT with several audiences does not authenticate a client`() throws {
+        let jwt = try Self.severalAudiences()
+        #expect(throws: Self.refusal) { try IETF.RFC.`7523`.Client.authentication(jwt: jwt) }
+    }
+
+    @Test
+    func `RFC 10070 4 a client assertion with several audiences is refused`() throws {
+        let authentication = try IETF.RFC.`7521`.Client.Authentication(
+            type: IETF.RFC.`7523`.Client.type,
+            assertion: .init(Self.severalAudiences().text)
+        )
+        #expect(throws: Self.refusal) { try IETF.RFC.`7523`.Client.jwt(in: authentication) }
+    }
+
+    @Test
+    func `RFC 10070 4 an authorization grant keeps several audiences`() throws {
+        let jwt = try Self.severalAudiences()
+        let request = try IETF.RFC.`7523`.Grant.request(jwt: jwt)
+        #expect(try IETF.RFC.`7523`.Grant.jwt(in: request) == jwt)
     }
 }
